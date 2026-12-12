@@ -59,4 +59,4 @@ def qini_curve(y: np.ndarray, treat: np.ndarray, score: np.ndarray, n_points: in
 
 def qini_coefficient(frac, q, rand) -> float:
     """Area between the model's Qini curve and random targeting (higher = better)."""
-    return float(np.trapz(q - rand, frac))
+    return float(np.trapezoid(q - rand, frac))

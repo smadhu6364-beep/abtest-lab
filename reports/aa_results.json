@@ -1,0 +1,44 @@
+{
+  "n_sims": 1000,
+  "aa_fpr": {
+    "welch_saves": 0.046,
+    "cuped_saves": 0.052,
+    "delta_ratio": 0.047,
+    "naive_ratio": 0.201,
+    "srm": 0.057
+  },
+  "peeking": {
+    "looks": 20,
+    "n_per_arm_final": 10000,
+    "fpr_naive_peeking": 0.25,
+    "fpr_fixed_horizon": 0.043,
+    "fpr_msprt_peeking": 0.009,
+    "effect_sd_units": 0.05,
+    "power_fixed_horizon": 0.945,
+    "power_msprt": 0.757,
+    "tau": 0.05
+  },
+  "naive_cumulative_fpr_by_look": [
+    0.05,
+    0.084,
+    0.104,
+    0.131,
+    0.143,
+    0.16,
+    0.173,
+    0.182,
+    0.192,
+    0.197,
+    0.203,
+    0.215,
+    0.221,
+    0.224,
+    0.23,
+    0.234,
+    0.236,
+    0.24,
+    0.247,
+    0.25
+  ],
+  "runtime_s": 35.4
+}
