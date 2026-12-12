@@ -2,7 +2,7 @@
 
 This toolkit analyses A/B tests the way growth teams at large consumer apps do: power and MDE, SRM checks, Welch and bootstrap tests, CUPED, the delta method for ratio metrics, Benjamini-Hochberg, sequential testing with mSPRT, and heterogeneous effects with a T-learner uplift model. Every method is checked against 1,000 simulated A/A tests.
 
-**Live page:** https://smadhu6364-beep.github.io/abtest-lab/ (interactive power/MDE calculator and peeking simulator)
+**Live page:** https://madhu.is-a.dev/abtest-lab/ (interactive power/MDE calculator and peeking simulator)
 **Decision memo:** [reports/READOUT.md](reports/READOUT.md)
 
 > **Synthetic data only.** Users are simulated by `abtest/simulate.py`. No company data is used. Results show how the methods behave. They say nothing about any real product.
