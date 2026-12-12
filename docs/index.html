@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>abtest-lab: experimentation toolkit</title>
+<style>
+  :root { --ink:#1d2433; --mute:#5b6475; --line:#e3e6ec; --acc:#4C72B0; --bad:#C44E52; --bg:#fafbfc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:860px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.7rem; margin:.2em 0; } h2 { margin-top:2.2em; font-size:1.25rem; border-bottom:1px solid var(--line); padding-bottom:.3em; }
+  .sub { color:var(--mute); }
+  .note { background:#fff6e5; border:1px solid #f0d9a8; padding:10px 12px; border-radius:8px; font-size:.92rem; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin:14px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  label { font-size:.85rem; color:var(--mute); display:block; }
+  input, select { width:100%; padding:8px; font-size:1rem; border:1px solid var(--line); border-radius:6px; }
+  button { background:var(--acc); color:#fff; border:0; padding:10px 16px; border-radius:6px; font-size:1rem; cursor:pointer; }
+  .out { font-size:1.05rem; margin-top:12px; } .big { font-size:1.6rem; font-weight:600; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .kpi b { display:block; font-size:1.4rem; } .kpi span { color:var(--mute); font-size:.85rem; }
+  img { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .bar { height:22px; border-radius:4px; color:#fff; font-size:.85rem; padding:2px 6px; white-space:nowrap; min-width:40px; }
+  a { color:var(--acc); }
+  footer { color:var(--mute); font-size:.85rem; margin-top:3em; }
+</style>
+</head>
+<body>
+<main>
+<h1>abtest-lab</h1>
+<p class="sub">An experimentation toolkit for the way growth teams at consumer apps run A/B tests: power, SRM, CUPED, the delta method, Benjamini-Hochberg, sequential testing (mSPRT) and uplift modelling. Each method is checked against 1,000 A/A simulations. By Madhu Sudhan Srinivas &middot; <a href="https://github.com/smadhu6364-beep/abtest-lab">code on GitHub</a></p>
+<p class="note">All data is <b>synthetic</b>, built by a documented simulator. No company data is used. The numbers below are the real outputs of the scripts in the repo.</p>
+
+<h2>Key results</h2>
+<div class="kpis">
+  <div class="kpi"><b>79.6%</b><span>variance removed by CUPED (CI 45% of raw width)</span></div>
+  <div class="kpi"><b>25.0%</b><span>A/A false positives when peeking 20 times</span></div>
+  <div class="kpi"><b>0.9%</b><span>A/A false positives with mSPRT, same 20 peeks</span></div>
+  <div class="kpi"><b>20.1% vs 4.7%</b><span>naive vs delta-method ratio test, A/A</span></div>
+</div>
+
+<h2>1. Power &amp; MDE calculator</h2>
+<div class="card">
+  <div class="grid">
+    <div><label>Baseline mean of metric</label><input id="mu" type="number" value="3.6" step="any"></div>
+    <div><label>Std deviation per user</label><input id="sd" type="number" value="6.3" step="any"></div>
+    <div><label>Users per arm</label><input id="n" type="number" value="20000"></div>
+    <div><label>Variance removed by CUPED (%)</label><input id="vr" type="number" value="0" min="0" max="99"></div>
+    <div><label>Alpha (two-sided)</label><select id="alpha"><option>0.05</option><option>0.01</option><option>0.1</option></select></div>
+    <div><label>Power</label><select id="pow"><option>0.8</option><option>0.9</option></select></div>
+    <div><label>Target relative lift (%)</label><input id="lift" type="number" value="2" step="any"></div>
+  </div>
+  <div class="out" id="powOut"></div>
+</div>
+
+<h2>2. Peeking-problem simulator</h2>
+<div class="card">
+  <p>Runs A/A tests (true effect = 0) in your browser. "Peeking" means stopping the first time p &lt; alpha. mSPRT stops when its mixture likelihood ratio reaches 1/alpha, which keeps the error rate at or below alpha however often you look.</p>
+  <div class="grid">
+    <div><label>Number of looks</label><input id="looks" type="number" value="20" min="1" max="200"></div>
+    <div><label>Users per arm per look</label><input id="npl" type="number" value="500"></div>
+    <div><label>Simulations</label><input id="sims" type="number" value="2000" max="20000"></div>
+    <div><label>mSPRT tau (effect scale, sd units)</label><input id="tau" type="number" value="0.05" step="any"></div>
+  </div>
+  <p><button id="run">Run simulation</button></p>
+  <div id="peekOut"></div>
+</div>
+
+<h2>3. Charts from the Python analysis</h2>
+<img src="img/aa_fpr.png" alt="False-positive rate by method across 1000 A/A tests">
+<p class="sub">Correct methods land in the 3.6–6.4% band you would expect from 1,000 runs. The naive ratio test and peeking do not.</p>
+<img src="img/peeking.png" alt="Cumulative false positive rate rises with each look">
+<img src="img/cuped_ci.png" alt="CUPED narrows the confidence interval">
+<img src="img/segments.png" alt="Segment effects with Benjamini-Hochberg">
+<img src="img/novelty.png" alt="Novelty effect decaying over 14 days">
+<img src="img/qini.png" alt="Qini curve in-sample vs held-out">
+<p class="sub">Uplift model: the in-sample Qini area (2,145) is about 20x the held-out area (107). That gap is overfitting, so we do not target users with this model.</p>
+
+<h2>4. Decision memo</h2>
+<p>Ship on iOS and Android with a 5% long-term holdout. Do not ship on web. Lift +2.5% (95% CI +0.9% to +4.1%), no guardrail harm detected, novelty decay flagged. <a href="https://github.com/smadhu6364-beep/abtest-lab/blob/main/reports/READOUT.md">Read the full readout</a>.</p>
+
+<footer>Limits: synthetic data, a single simulated launch, and mSPRT here assumes a known (plug-in) variance. See the README for details.</footer>
+</main>
+<script>
+// ---- normal distribution helpers (no libraries) ----
+function erf(x){ // Abramowitz-Stegun 7.1.26
+  const s=Math.sign(x); x=Math.abs(x);
+  const t=1/(1+0.3275911*x);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+  return s*y;
+}
+const Phi = z => 0.5*(1+erf(z/Math.SQRT2));
+function PhiInv(p){ // Acklam's rational approximation
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239];
+  const b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572];
+  const c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];
+  const d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425; let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  q=p-0.5; r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function randn(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+const $ = id => document.getElementById(id);
+
+// ---- power / MDE ----
+function power(){
+  const mu=+$('mu').value, sd0=+$('sd').value, n=+$('n').value, vr=Math.min(+$('vr').value,99)/100;
+  const a=+$('alpha').value, pw=+$('pow').value, lift=+$('lift').value/100;
+  const sd=sd0*Math.sqrt(1-vr);                 // CUPED shrinks the sd
+  const za=PhiInv(1-a/2), zb=PhiInv(pw);
+  const mde=(za+zb)*sd*Math.sqrt(2/n);
+  const target=lift*mu;
+  const nNeed=Math.ceil(2*(za+zb)**2*sd*sd/(target*target));
+  const pAt=Phi(Math.abs(target)/(sd*Math.sqrt(2/n))-za);
+  $('powOut').innerHTML=`MDE: <span class="big">${(mde/mu*100).toFixed(2)}%</span> relative (${mde.toFixed(3)} absolute)<br>
+  Users per arm needed for a ${(lift*100).toFixed(1)}% lift: <b>${nNeed.toLocaleString()}</b><br>
+  Power at ${(lift*100).toFixed(1)}% lift with ${n.toLocaleString()} per arm: <b>${(pAt*100).toFixed(1)}%</b>`;
+}
+['mu','sd','n','vr','alpha','pow','lift'].forEach(id=>$(id).addEventListener('input',power));
+power();
+
+// ---- peeking simulator ----
+function peek(){
+  const L=Math.min(+$('looks').value,200), m=+$('npl').value, S=Math.min(+$('sims').value,20000);
+  const tau2=(+$('tau').value)**2, alpha=0.05, zc=PhiInv(1-alpha/2);
+  let naive=0, fixed=0, ms=0;
+  for(let s=0;s<S;s++){
+    let sc=0, st=0, hitN=false, hitM=false;
+    for(let k=1;k<=L;k++){
+      // the sum of m N(0,1) draws is N(0, m): one draw per arm per look keeps this fast
+      sc+=Math.sqrt(m)*randn(); st+=Math.sqrt(m)*randn();
+      const n=k*m, diff=st/n-sc/n, V=2/n;
+      if(Math.abs(diff)/Math.sqrt(V)>zc){ hitN=true; if(k===L) fixed++; }
+      const lam=Math.sqrt(V/(V+tau2))*Math.exp(tau2*diff*diff/(2*V*(V+tau2)));
+      if(lam>=1/alpha) hitM=true;
+    }
+    naive+=hitN; ms+=hitM;
+  }
+  const bar=(lab,v,col)=>`<div style="margin:6px 0">${lab}<div class="bar" style="background:${col};width:${Math.min(100,v*300)}%">${(v*100).toFixed(1)}%</div></div>`;
+  $('peekOut').innerHTML=bar('Peek every look, stop at p&lt;0.05',naive/S,'#C44E52')
+    +bar('Look once at the end (fixed horizon)',fixed/S,'#8C8C8C')
+    +bar('mSPRT, every look',ms/S,'#4C72B0')
+    +`<p class="sub">${S.toLocaleString()} A/A tests. Each percentage point is 3% of the bar width. The target is 5% or less.</p>`;
+}
+$('run').addEventListener('click',peek);
+</script>
+</body>
+</html>
